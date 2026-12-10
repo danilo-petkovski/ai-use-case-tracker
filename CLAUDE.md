@@ -20,7 +20,9 @@ Stored in `profiles.role`. Every new sign-up becomes `employee`. The `manager` r
 ### Authentication
 - Sign up (email, password, full name, department) and log in with Supabase Auth. Log out.
 - Pages behind login redirect to the login page when the user is not logged in.
-- The login page shows the email and password of the **demo manager account**, so the grader can test both roles.
+- The login page shows the email and password of the **demo manager account**, so the grader can test both roles. They live in `src/lib/demoAccount.ts` (`demo.manager@aitracker.app`); the password is public on purpose and used nowhere else.
+
+Routes: `/login` and `/signup` are public (a logged-in visitor is sent on to the app); every other page sits under `<ProtectedRoute>` and `<Layout>` in `src/App.tsx`. Pages read the session and profile with `useAuth()`. Auth errors are shown through `authErrorMessage()` in `src/lib/authErrors.ts`.
 
 ### Employee: My use cases
 - List of the logged-in user's own use cases, **newest first**, showing title, AI tool, hours saved per week and status.
@@ -55,6 +57,7 @@ Stored in `profiles.role`. Every new sign-up becomes `employee`. The `manager` r
 - **Vite**: build tool and dev server
 - **React 19 + TypeScript**: frontend
 - **Tailwind CSS v4**: styling, through the `@tailwindcss/vite` plugin. There is no `tailwind.config.js`; `src/index.css` imports Tailwind.
+- **React Router v7** (`react-router` package, declarative `<BrowserRouter>` mode): routes are defined in `src/App.tsx`.
 - **Supabase**: Auth, plus Postgres with Row Level Security (RLS), accessed with `@supabase/supabase-js`
 - **Netlify**: hosting, auto-deploys every merge into `main`. SPA routing goes through `public/_redirects` (`/* /index.html 200`).
 - Everything runs on free tiers.
@@ -69,9 +72,19 @@ Stored in `profiles.role`. Every new sign-up becomes `employee`. The `manager` r
 │   └── _redirects         # Netlify SPA fallback (/* /index.html 200)
 ├── src/
 │   ├── components/        # Reusable UI components
-│   ├── pages/             # Route-level page components
-│   ├── lib/               # Shared utilities (Supabase client goes here)
-│   ├── App.tsx
+│   │   ├── Layout.tsx         # Header (name, role, Log out) + footer for pages behind login
+│   │   ├── ProtectedRoute.tsx # Redirects logged-out visitors to /login
+│   │   ├── AuthShell.tsx      # Layout of the public login / sign-up pages
+│   │   ├── Footer.tsx         # GitHub repository link (on every page)
+│   │   └── ui.tsx             # Shared form pieces: Field, ErrorMessage, input/button classes
+│   ├── pages/             # Route-level page components (LoginPage, SignUpPage, HomePage)
+│   ├── lib/               # Shared utilities
+│   │   ├── supabase.ts        # The only Supabase client (anon key)
+│   │   ├── AuthContext.tsx    # AuthProvider + useAuth(): session, profile, loading, signOut
+│   │   ├── authErrors.ts      # Supabase Auth errors → user-friendly messages
+│   │   ├── demoAccount.ts     # Demo manager credentials shown on the login page
+│   │   └── types.ts           # Row types matching the database schema
+│   ├── App.tsx            # Routes
 │   ├── main.tsx
 │   ├── index.css          # Tailwind entry (@import "tailwindcss")
 │   └── vite-env.d.ts      # Typed import.meta.env (VITE_SUPABASE_*)
