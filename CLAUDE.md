@@ -76,7 +76,9 @@ Stored in `profiles.role`. Every new sign-up becomes `employee`. The `manager` r
 │   ├── index.css          # Tailwind entry (@import "tailwindcss")
 │   └── vite-env.d.ts      # Typed import.meta.env (VITE_SUPABASE_*)
 ├── supabase/
-│   └── migrations/        # ALL SQL: schema, functions, triggers, RLS policies, seed data
+│   ├── migrations/        # ALL SQL: schema, functions, triggers, RLS policies, seed data
+│   └── tests/
+│       └── rls_checks.sql # Security checks, run in the SQL editor (rolls back, not a migration)
 ├── .env.example           # Variable names only, no values (copy to .env)
 ├── CLAUDE.md
 ├── index.html
@@ -117,22 +119,22 @@ Use these table and column names exactly (the whole class uses them). Extra colu
 | Column          | Type        | Notes |
 | --------------- | ----------- | ----- |
 | `id`            | uuid        | Primary key, references `auth.users(id)` |
-| `full_name`     | text        | Entered at sign-up |
-| `department_id` | uuid        | References `departments(id)` |
+| `full_name`     | text        | Entered at sign-up. Required (not null, not empty) |
+| `department_id` | uuid        | References `departments(id)`. Null only if the sign-up metadata had no valid department |
 | `role`          | text        | `'employee'` or `'manager'`, default `'employee'` |
 | `created_at`    | timestamptz | Default `now()` |
 
-A profile row is created automatically by a trigger on `auth.users` insert, using `full_name` and `department_id` from the sign-up metadata. The trigger always sets `role = 'employee'`, whatever the metadata says.
+A profile row is created automatically by the `on_auth_user_created` trigger (function `handle_new_user()`) on `auth.users` insert, using `full_name` and `department_id` from the sign-up metadata (`supabase.auth.signUp({ email, password, options: { data: { full_name, department_id } } })`). The trigger always sets `role = 'employee'`, whatever the metadata says. A missing or blank `full_name` makes the sign-up fail (there is no fallback to the email), so the manager always sees a real author name. The frontend must validate `full_name` too, for a friendly message. Because of this, every account, the demo manager included, is created through the app's sign-up page, never with the dashboard's "Add user" (it sends no metadata).
 
 ### `use_cases`
 | Column                 | Type        | Notes |
 | ---------------------- | ----------- | ----- |
 | `id`                   | uuid        | Primary key |
-| `user_id`              | uuid        | References `profiles(id)`, the author |
+| `user_id`              | uuid        | References `profiles(id)`, the author. Default `auth.uid()`; can never change |
 | `title`                | text        | Required (not null, not empty) |
 | `problem`              | text        | Required (not null, not empty) |
 | `ai_tool`              | text        | One of `ChatGPT`, `Claude`, `Copilot`, `Gemini`, `Other` |
-| `department_id`        | uuid        | References `departments(id)` |
+| `department_id`        | uuid        | References `departments(id)`. Required |
 | `hours_saved_per_week` | numeric     | `>= 0` |
 | `status`               | text        | One of `Idea`, `Testing`, `In use`, `Rejected`, default `Idea` |
 | `manager_comment`      | text        | Optional, written only by a manager |
@@ -144,16 +146,34 @@ Allowed values are enforced with `CHECK` constraints in the database. The fronte
 ## Security rules (enforced in Postgres)
 
 - RLS is enabled on **every** table.
-- `departments`: every logged-in user can read.
-- `profiles`: users can read their own profile; managers can read all profiles (needed for author names). Users can never change their own `role`.
+- `departments`: everyone can read, **including anonymous visitors**, because the sign-up page loads the department dropdown before login. Department names are not sensitive.
+- `profiles`: users can read their own profile; managers can read all profiles (needed for author names). There are no insert, update or delete policies or grants, so nobody can change a profile through the API, and users can never change their own `role`.
 - `use_cases`:
   - Employees can select, insert, update and delete **only rows where `user_id = auth.uid()`**.
   - On insert, `user_id` must equal `auth.uid()`, and `status` is forced to `Idea` and `manager_comment` to null.
-  - Employees can **not** change `status` or `manager_comment`, even on their own rows. RLS works per row, not per column, so this is enforced with a trigger or a database function. Explain the options before writing one.
-  - Managers can select all rows and update `status` and `manager_comment`.
-- Role checks use a `security definer` helper function (for example `is_manager()`) to avoid RLS recursion on `profiles`.
+  - Employees can **not** change `status` or `manager_comment`, even on their own rows.
+  - Managers can select all rows and update `status` and `manager_comment`. On other users' rows they can change **only** those two columns.
+  - Only the author can delete a use case (managers included).
+  - Nobody can change `user_id` or `created_at`.
+- Role checks use the `security definer` helper function `is_manager()` to avoid RLS recursion on `profiles`.
+- Table grants are a second layer: `anon` can only select `departments`; `authenticated` can select `departments` and `profiles`, and select/insert/update/delete `use_cases`.
+
+### Column protection (decision: trigger)
+
+RLS works per row, not per column, and a policy cannot compare the new value with the old one. The column rules above are enforced by the `BEFORE INSERT OR UPDATE` trigger `use_cases_10_protect_columns` (function `protect_use_case_columns()`):
+- **Insert:** forces `status = 'Idea'`, `manager_comment = null`, `created_at`/`updated_at = now()`.
+- **Update:** raises an error (SQLSTATE `42501`, HTTP 403 through the API) when `user_id` or `created_at` changes, when a non-manager changes `status` or `manager_comment`, or when a manager changes any other column on someone else's row. It raises an error instead of silently keeping the old value, so the frontend can show the failure.
+- It applies only to API requests (roles `anon`/`authenticated`). The SQL editor (`postgres`) and `service_role` are trusted, so seed data can set any status.
+- Options considered and rejected: column privileges (`REVOKE UPDATE (status, …)`: employees and managers share the `authenticated` role, so managers would need an RPC anyway); writes only through RPC functions (more code, no plain table updates); a self-lookup in the RLS `WITH CHECK` (fragile, race-prone).
+
+Triggers on the same event fire in name order, which is why they are numbered (`use_cases_10_…`, `use_cases_20_set_updated_at`).
+
+### Testing the rules
 
 Every rule must be tested: log in as an employee and try to read another employee's use case and to change your own status. Both must fail.
+
+- **In the database:** after running the migrations, run `supabase/tests/rls_checks.sql` in the Supabase SQL editor. It creates test users inside a transaction, checks every rule as an employee, a manager and an anonymous visitor, and rolls back. Any failure raises an error starting with `FAIL:`. Add a check there whenever a rule changes.
+- **In the app:** repeat the two checks above through the UI on the live URL.
 
 ## Strict rules
 
@@ -192,10 +212,10 @@ Run in a private browser window on the live Netlify URL before submitting:
 
 1. Supabase project created, email confirmation off
 2. GitHub repo + this CLAUDE.md
-3. Schema and RLS plan → migration in `supabase/migrations/` → run in the Supabase SQL editor
+3. Schema and RLS plan → migration in `supabase/migrations/` → run each file in the Supabase SQL editor, in file-name order → run `supabase/tests/rls_checks.sql`
 4. `feature/auth`: sign-up, login, logout → PR → deploy to Netlify right away
 5. `feature/use-case-form`: My use cases with create, edit, delete
-6. Create the demo manager account and set its role in the Supabase dashboard
+6. Create the demo manager account through the app's sign-up page, then set its role to `manager` in the Supabase dashboard
 7. `feature/manager-review`: review list, filters, status change, comment
 8. Write the custom skill, then use it on `feature/dashboard`
 9. Sample data (10+ use cases, 3+ departments) and the footer link
