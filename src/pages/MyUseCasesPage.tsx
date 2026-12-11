@@ -114,6 +114,7 @@ export function MyUseCasesPage() {
                 <tr key={useCase.id} className="align-top">
                   <td className="px-4 py-3">
                     <p className="font-medium text-gray-900">{useCase.title}</p>
+                    <p className="mt-1 whitespace-pre-line break-words text-gray-700">{useCase.problem}</p>
                     {useCase.manager_comment && (
                       <p className="mt-1 text-gray-500">
                         <span className="font-medium text-gray-600">Manager:</span> {useCase.manager_comment}
