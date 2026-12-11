@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { TotalHoursSavedCard } from '../components/dashboard/TotalHoursSavedCard'
+import { UseCasesPerStatusCard } from '../components/dashboard/UseCasesPerStatusCard'
 import { ErrorMessage } from '../components/ui'
 import { dataErrorMessage } from '../lib/dataErrors'
 import { listDepartments } from '../lib/useDepartments'
@@ -60,6 +61,7 @@ function DashboardGrid({ data }: { data: DashboardData }) {
   // Cards in display order. Each gets the loaded data: <SomeCard key="some" data={data} />.
   const cards: ReactNode[] = [
     <TotalHoursSavedCard key="total-hours" data={data} />,
+    <UseCasesPerStatusCard key="per-status" data={data} />,
   ]
 
   const useCaseCount = data.useCases.length

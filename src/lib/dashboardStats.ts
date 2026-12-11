@@ -2,7 +2,8 @@
 // DashboardPage). No queries here. Add new numbers with the
 // new-dashboard-card skill (.claude/skills/new-dashboard-card/SKILL.md).
 
-import type { DashboardData, DashboardUseCase } from './types'
+import { STATUSES } from './constants'
+import type { DashboardData, DashboardUseCase, Status } from './types'
 
 /**
  * Only use cases with status 'In use'. Every "hours saved" number must be
@@ -22,4 +23,12 @@ export function sumHours(useCases: DashboardUseCase[]): number {
 /** Total hours saved per week, counting only use cases with status 'In use'. */
 export function totalHoursSaved(data: DashboardData): number {
   return sumHours(inUse(data.useCases))
+}
+
+/** Number of use cases per status, all statuses, in workflow order (STATUSES), zeros included. */
+export function useCasesPerStatus(data: DashboardData): { status: Status; count: number }[] {
+  return STATUSES.map((status) => ({
+    status,
+    count: data.useCases.filter((useCase) => useCase.status === status).length,
+  }))
 }
