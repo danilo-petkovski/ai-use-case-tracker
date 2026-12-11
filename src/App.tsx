@@ -2,9 +2,10 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { Layout } from './components/Layout'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { AuthProvider } from './lib/AuthContext'
-import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
+import { MyUseCasesPage } from './pages/MyUseCasesPage'
 import { SignUpPage } from './pages/SignUpPage'
+import { UseCaseFormPage } from './pages/UseCaseFormPage'
 
 function App() {
   return (
@@ -18,7 +19,9 @@ function App() {
           {/* Behind login */}
           <Route element={<ProtectedRoute />}>
             <Route element={<Layout />}>
-              <Route index element={<HomePage />} />
+              <Route index element={<MyUseCasesPage />} />
+              <Route path="use-cases/new" element={<UseCaseFormPage />} />
+              <Route path="use-cases/:id/edit" element={<UseCaseFormPage />} />
             </Route>
           </Route>
 

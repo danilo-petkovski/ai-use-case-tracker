@@ -35,6 +35,13 @@ Routes: `/login` and `/signup` are public (a logged-in visitor is sent on to the
 - Edit and delete own use cases.
 - New use cases start with status `Idea`.
 
+Implementation notes:
+- Routes: `/` (list), `/use-cases/new`, `/use-cases/:id/edit`.
+- The list query filters on `user_id = <own id>` explicitly: RLS lets managers read every row, but "My use cases" shows only their own.
+- Create and update send only `title`, `problem`, `ai_tool`, `department_id`, `hours_saved_per_week` (type `UseCaseInput`). `status` and `manager_comment` are shown read-only on the edit page and never sent; the database rejects them anyway.
+- Dropdown values come from `src/lib/constants.ts`. Adding an AI tool or status means changing both that file and the CHECK constraint (in a new migration).
+- Database errors are shown through `dataErrorMessage()` in `src/lib/dataErrors.ts`.
+
 ### Manager: Review
 - List of all use cases from all employees, with the author's name.
 - Filters by status and by department.
@@ -76,12 +83,21 @@ Routes: `/login` and `/signup` are public (a logged-in visitor is sent on to the
 │   │   ├── ProtectedRoute.tsx # Redirects logged-out visitors to /login
 │   │   ├── AuthShell.tsx      # Layout of the public login / sign-up pages
 │   │   ├── Footer.tsx         # GitHub repository link (on every page)
-│   │   └── ui.tsx             # Shared form pieces: Field, ErrorMessage, input/button classes
-│   ├── pages/             # Route-level page components (LoginPage, SignUpPage, HomePage)
+│   │   ├── StatusBadge.tsx    # Coloured badge per status
+│   │   └── ui.tsx             # Shared pieces: Field, ErrorMessage, SuccessMessage, input/button classes
+│   ├── pages/             # Route-level page components
+│   │   ├── LoginPage.tsx, SignUpPage.tsx
+│   │   ├── MyUseCasesPage.tsx # / : own use cases, newest first; delete
+│   │   └── UseCaseFormPage.tsx# /use-cases/new and /use-cases/:id/edit
 │   ├── lib/               # Shared utilities
 │   │   ├── supabase.ts        # The only Supabase client (anon key)
 │   │   ├── AuthContext.tsx    # AuthProvider + useAuth(): session, profile, loading, signOut
 │   │   ├── authErrors.ts      # Supabase Auth errors → user-friendly messages
+│   │   ├── dataErrors.ts      # Database (PostgREST) errors → user-friendly messages
+│   │   ├── constants.ts       # AI_TOOLS and STATUSES, spelled exactly as the CHECK constraints
+│   │   ├── useCases.ts        # Every query on use_cases
+│   │   ├── useDepartments.ts  # Hook that loads the departments (works logged out)
+│   │   ├── format.ts          # formatHours()
 │   │   ├── demoAccount.ts     # Demo manager credentials shown on the login page
 │   │   └── types.ts           # Row types matching the database schema
 │   ├── App.tsx            # Routes

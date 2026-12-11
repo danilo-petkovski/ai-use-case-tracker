@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate } from 'react-router'
 import { AuthShell } from '../components/AuthShell'
@@ -6,7 +6,7 @@ import { ErrorMessage, Field, FullPageMessage, inputClass, primaryButtonClass } 
 import { useAuth } from '../lib/AuthContext'
 import { authErrorMessage } from '../lib/authErrors'
 import { supabase } from '../lib/supabase'
-import type { Department } from '../lib/types'
+import { useDepartments } from '../lib/useDepartments'
 
 const MIN_PASSWORD_LENGTH = 6 // Supabase Auth's default minimum
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -14,9 +14,8 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export function SignUpPage() {
   const { session, loading } = useAuth()
 
-  const [departments, setDepartments] = useState<Department[]>([])
-  const [departmentsLoading, setDepartmentsLoading] = useState(true)
-  const [departmentsError, setDepartmentsError] = useState<string | null>(null)
+  // Departments are readable by anonymous visitors (see the RLS migration).
+  const { departments, loading: departmentsLoading, error: departmentsError } = useDepartments()
 
   const [fullName, setFullName] = useState('')
   const [departmentId, setDepartmentId] = useState('')
@@ -25,27 +24,6 @@ export function SignUpPage() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-
-  // Departments are readable by anonymous visitors (see the RLS migration).
-  useEffect(() => {
-    let cancelled = false
-    supabase
-      .from('departments')
-      .select('id, name')
-      .order('name')
-      .then(({ data, error: loadError }) => {
-        if (cancelled) return
-        if (loadError) {
-          setDepartmentsError(`Could not load departments: ${loadError.message}. Refresh the page to try again.`)
-        } else {
-          setDepartments(data ?? [])
-        }
-        setDepartmentsLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
 
   // Logged in (also right after a successful sign-up): go to the app.
   if (session && !loading) {
