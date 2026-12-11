@@ -32,3 +32,14 @@ export function useCasesPerStatus(data: DashboardData): { status: Status; count:
     count: data.useCases.filter((useCase) => useCase.status === status).length,
   }))
 }
+
+/** Hours saved per week by department ('In use' only), every department included, highest first. */
+export function hoursByDepartment(data: DashboardData): { name: string; hours: number }[] {
+  const active = inUse(data.useCases)
+  return data.departments
+    .map((department) => ({
+      name: department.name,
+      hours: sumHours(active.filter((useCase) => useCase.department_id === department.id)),
+    }))
+    .sort((a, b) => b.hours - a.hours || a.name.localeCompare(b.name))
+}
