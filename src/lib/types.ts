@@ -34,3 +34,12 @@ export interface UseCase {
 
 /** The columns an author can set. status and manager_comment are manager-only. */
 export type UseCaseInput = Pick<UseCase, 'title' | 'problem' | 'ai_tool' | 'department_id' | 'hours_saved_per_week'>
+
+/** A use case as the manager Review page loads it: with author and department names. */
+export interface ReviewUseCase extends UseCase {
+  author: { full_name: string } | null
+  department: { name: string } | null
+}
+
+/** The only columns a manager changes on other users' use cases. */
+export type ReviewInput = Pick<UseCase, 'status' | 'manager_comment'>

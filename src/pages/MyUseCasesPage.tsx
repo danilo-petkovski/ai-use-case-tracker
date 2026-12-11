@@ -23,12 +23,12 @@ export function MyUseCasesPage() {
 
   const [useCases, setUseCases] = useState<UseCase[]>([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  // Messages passed by other pages: flash after a create / save,
+  // flashError when ManagerRoute sent an employee here.
+  const passed = location.state as { flash?: string; flashError?: string } | null
+  const [error, setError] = useState<string | null>(passed?.flashError ?? null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
-  // Message passed from the form page after a create / save.
-  const [flash, setFlash] = useState<string | null>(
-    (location.state as { flash?: string } | null)?.flash ?? null,
-  )
+  const [flash, setFlash] = useState<string | null>(passed?.flash ?? null)
 
   // Clear the message from history, so a refresh does not show it again.
   useEffect(() => {

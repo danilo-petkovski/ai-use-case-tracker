@@ -2,7 +2,7 @@
 // protect_use_case_columns trigger; these functions only shape the requests.
 
 import { supabase } from './supabase'
-import type { UseCase, UseCaseInput } from './types'
+import type { ReviewInput, ReviewUseCase, Status, UseCase, UseCaseInput } from './types'
 
 const COLUMNS =
   'id, user_id, title, problem, ai_tool, department_id, hours_saved_per_week, status, manager_comment, created_at, updated_at'
@@ -17,7 +17,7 @@ export function listMyUseCases(userId: string) {
     .select(COLUMNS)
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
-    .returns<UseCase[]>()
+    .overrideTypes<UseCase[], { merge: false }>()
 }
 
 /** One of the user's own use cases, or null if it does not exist or is not theirs. */
@@ -54,4 +54,36 @@ export function deleteMyUseCase(id: string, userId: string) {
     .eq('user_id', userId)
     .select('id')
     .maybeSingle<{ id: string }>()
+}
+
+// --- Manager review ---------------------------------------------------------
+
+// Embeds the author's name (user_id → profiles) and the department name.
+// Managers can read every profile (RLS), so every author name comes back.
+const REVIEW_COLUMNS = `${COLUMNS}, author:profiles(full_name), department:departments(name)`
+
+export interface ReviewFilters {
+  status?: Status
+  departmentId?: string
+}
+
+/** All use cases a manager can see, newest first, optionally filtered. */
+export function listAllUseCases({ status, departmentId }: ReviewFilters) {
+  let query = supabase.from('use_cases').select(REVIEW_COLUMNS)
+  if (status) query = query.eq('status', status)
+  if (departmentId) query = query.eq('department_id', departmentId)
+  return query.order('created_at', { ascending: false }).overrideTypes<ReviewUseCase[], { merge: false }>()
+}
+
+/**
+ * Sets status and manager_comment. Only managers may do this: the
+ * protect_use_case_columns trigger rejects anyone else with 42501.
+ */
+export function reviewUseCase(id: string, input: ReviewInput) {
+  return supabase
+    .from('use_cases')
+    .update(input)
+    .eq('id', id)
+    .select(REVIEW_COLUMNS)
+    .maybeSingle<ReviewUseCase>()
 }
