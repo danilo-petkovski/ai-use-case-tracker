@@ -62,6 +62,13 @@ Implementation notes:
 - The most used AI tools.
 - Cards or a simple table are enough; charts are optional.
 
+Implementation notes:
+- Route `/dashboard`, inside the same `<ManagerRoute>` as `/review`; the **Dashboard** nav link shows only for managers.
+- `DashboardPage` loads the data **once** (`listUseCasesForDashboard()` + `listDepartments()`) into `DashboardData`. Cards never query Supabase; they compute from that snapshot, so they always agree.
+- Calculations are plain functions in `src/lib/dashboardStats.ts`. Every "hours saved" number goes through `inUse()` (status `'In use'` only) and `sumHours()`, and is displayed with `formatHours()`.
+- Card components live in `src/components/dashboard/` and use the `DashboardCard` frame (`title`, `description`, `empty`, `wide`), with `CardNumber` / `CardRows` for content.
+- **Add or change a card with the `new-dashboard-card` skill** (`.claude/skills/new-dashboard-card/SKILL.md`). It covers the rules above, empty states, and the SQL to check each number against Supabase.
+
 ### Other
 - At least 10 sample use cases across at least 3 departments.
 - A footer link to the project's GitHub repository: https://github.com/danilo-petkovski/ai-use-case-tracker
@@ -82,6 +89,7 @@ Implementation notes:
 .
 ├── .claude/
 │   └── skills/            # Custom skills: .claude/skills/<skill-name>/SKILL.md
+│       └── new-dashboard-card/SKILL.md # How to add one dashboard number
 ├── public/
 │   └── _redirects         # Netlify SPA fallback (/* /index.html 200)
 ├── src/
@@ -93,12 +101,14 @@ Implementation notes:
 │   │   ├── AuthShell.tsx      # Layout of the public login / sign-up pages
 │   │   ├── Footer.tsx         # GitHub repository link (on every page)
 │   │   ├── StatusBadge.tsx    # Coloured badge per status
-│   │   └── ui.tsx             # Shared pieces: Field, ErrorMessage, SuccessMessage, input/button classes
+│   │   ├── ui.tsx             # Shared pieces: Field, ErrorMessage, SuccessMessage, input/button classes
+│   │   └── dashboard/         # Dashboard cards; DashboardCard.tsx is the shared frame
 │   ├── pages/             # Route-level page components
 │   │   ├── LoginPage.tsx, SignUpPage.tsx
 │   │   ├── MyUseCasesPage.tsx # / : own use cases, newest first; delete
 │   │   ├── UseCaseFormPage.tsx# /use-cases/new and /use-cases/:id/edit
-│   │   └── ReviewPage.tsx     # /review (managers): all use cases, filters, inline review
+│   │   ├── ReviewPage.tsx     # /review (managers): all use cases, filters, inline review
+│   │   └── DashboardPage.tsx  # /dashboard (managers): loads data once, grid of cards
 │   ├── lib/               # Shared utilities
 │   │   ├── supabase.ts        # The only Supabase client (anon key)
 │   │   ├── AuthContext.tsx    # AuthProvider + useAuth(): session, profile, loading, signOut
@@ -106,7 +116,8 @@ Implementation notes:
 │   │   ├── dataErrors.ts      # Database (PostgREST) errors → user-friendly messages
 │   │   ├── constants.ts       # AI_TOOLS, STATUSES (spelled as the CHECK constraints), MANAGER_COMMENT_MAX_LENGTH
 │   │   ├── useCases.ts        # Every query on use_cases
-│   │   ├── useDepartments.ts  # Hook that loads the departments (works logged out)
+│   │   ├── useDepartments.ts  # listDepartments() + useDepartments() hook (works logged out)
+│   │   ├── dashboardStats.ts  # Dashboard calculations: inUse(), sumHours(), one function per card
 │   │   ├── format.ts          # formatHours()
 │   │   ├── demoAccount.ts     # Demo manager credentials shown on the login page
 │   │   └── types.ts           # Row types matching the database schema

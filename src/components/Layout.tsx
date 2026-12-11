@@ -38,11 +38,16 @@ export function Layout() {
               <NavLink to="/" end className={navLinkClass}>
                 My use cases
               </NavLink>
-              {/* Convenience only: /review is also guarded, and the data by RLS. */}
+              {/* Convenience only: /review and /dashboard are also guarded, and the data by RLS. */}
               {profile?.role === 'manager' && (
-                <NavLink to="/review" className={navLinkClass}>
-                  Review
-                </NavLink>
+                <>
+                  <NavLink to="/review" className={navLinkClass}>
+                    Review
+                  </NavLink>
+                  <NavLink to="/dashboard" className={navLinkClass}>
+                    Dashboard
+                  </NavLink>
+                </>
               )}
             </nav>
           </div>
