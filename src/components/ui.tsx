@@ -44,6 +44,16 @@ export function ErrorMessage({ message }: { message: string | null }) {
   )
 }
 
+/** A confirmation box, for example after saving. */
+export function SuccessMessage({ message }: { message: string | null }) {
+  if (!message) return null
+  return (
+    <div role="status" className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
+      {message}
+    </div>
+  )
+}
+
 export function FullPageMessage({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-50 text-gray-600" role="status">
