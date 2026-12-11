@@ -19,7 +19,7 @@ export function useDepartments(): DepartmentsState {
       .from('departments')
       .select('id, name')
       .order('name')
-      .returns<Department[]>()
+      .overrideTypes<Department[], { merge: false }>()
       .then(({ data, error }) => {
         if (cancelled) return
         setState({

@@ -23,12 +23,12 @@ export function MyUseCasesPage() {
 
   const [useCases, setUseCases] = useState<UseCase[]>([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  // Messages passed by other pages: flash after a create / save,
+  // flashError when ManagerRoute sent an employee here.
+  const passed = location.state as { flash?: string; flashError?: string } | null
+  const [error, setError] = useState<string | null>(passed?.flashError ?? null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
-  // Message passed from the form page after a create / save.
-  const [flash, setFlash] = useState<string | null>(
-    (location.state as { flash?: string } | null)?.flash ?? null,
-  )
+  const [flash, setFlash] = useState<string | null>(passed?.flash ?? null)
 
   // Clear the message from history, so a refresh does not show it again.
   useEffect(() => {
@@ -114,6 +114,7 @@ export function MyUseCasesPage() {
                 <tr key={useCase.id} className="align-top">
                   <td className="px-4 py-3">
                     <p className="font-medium text-gray-900">{useCase.title}</p>
+                    <p className="mt-1 whitespace-pre-line break-words text-gray-700">{useCase.problem}</p>
                     {useCase.manager_comment && (
                       <p className="mt-1 text-gray-500">
                         <span className="font-medium text-gray-600">Manager:</span> {useCase.manager_comment}

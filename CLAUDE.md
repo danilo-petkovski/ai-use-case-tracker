@@ -48,6 +48,13 @@ Implementation notes:
 - Change status: `Idea`, `Testing`, `In use`, `Rejected`.
 - Add or edit a short manager comment.
 
+Implementation notes:
+- Route `/review`, wrapped in `<ManagerRoute>`: non-managers are redirected to `/` with a message. The **Review** nav link shows only for managers. Both are UX only; RLS and the trigger protect the data.
+- `listAllUseCases()` embeds `author:profiles(full_name)` and `department:departments(name)`. This relies on `use_cases` having exactly one foreign key to each table; adding a second one would make the embed ambiguous.
+- Filters are URL search params (`?status=Testing&department=<id>`), so a refresh keeps them. Filtering happens in the query.
+- Each `ReviewCard` saves only `status` and `manager_comment` (type `ReviewInput`); an empty comment is saved as `null`. A saved card stays visible even if it no longer matches the filter.
+- The comment limit (`MANAGER_COMMENT_MAX_LENGTH` = 500) is enforced in the form only; there is no database limit.
+
 ### Manager: Dashboard
 - Total hours saved per week, counting **only** use cases with status `In use`.
 - Number of use cases per status.
@@ -81,6 +88,8 @@ Implementation notes:
 │   ├── components/        # Reusable UI components
 │   │   ├── Layout.tsx         # Header (name, role, Log out) + footer for pages behind login
 │   │   ├── ProtectedRoute.tsx # Redirects logged-out visitors to /login
+│   │   ├── ManagerRoute.tsx   # Redirects non-managers to / (inside ProtectedRoute)
+│   │   ├── ReviewCard.tsx     # One use case on /review with inline status + comment
 │   │   ├── AuthShell.tsx      # Layout of the public login / sign-up pages
 │   │   ├── Footer.tsx         # GitHub repository link (on every page)
 │   │   ├── StatusBadge.tsx    # Coloured badge per status
@@ -88,13 +97,14 @@ Implementation notes:
 │   ├── pages/             # Route-level page components
 │   │   ├── LoginPage.tsx, SignUpPage.tsx
 │   │   ├── MyUseCasesPage.tsx # / : own use cases, newest first; delete
-│   │   └── UseCaseFormPage.tsx# /use-cases/new and /use-cases/:id/edit
+│   │   ├── UseCaseFormPage.tsx# /use-cases/new and /use-cases/:id/edit
+│   │   └── ReviewPage.tsx     # /review (managers): all use cases, filters, inline review
 │   ├── lib/               # Shared utilities
 │   │   ├── supabase.ts        # The only Supabase client (anon key)
 │   │   ├── AuthContext.tsx    # AuthProvider + useAuth(): session, profile, loading, signOut
 │   │   ├── authErrors.ts      # Supabase Auth errors → user-friendly messages
 │   │   ├── dataErrors.ts      # Database (PostgREST) errors → user-friendly messages
-│   │   ├── constants.ts       # AI_TOOLS and STATUSES, spelled exactly as the CHECK constraints
+│   │   ├── constants.ts       # AI_TOOLS, STATUSES (spelled as the CHECK constraints), MANAGER_COMMENT_MAX_LENGTH
 │   │   ├── useCases.ts        # Every query on use_cases
 │   │   ├── useDepartments.ts  # Hook that loads the departments (works logged out)
 │   │   ├── format.ts          # formatHours()
