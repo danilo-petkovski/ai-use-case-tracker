@@ -2,8 +2,8 @@
 // DashboardPage). No queries here. Add new numbers with the
 // new-dashboard-card skill (.claude/skills/new-dashboard-card/SKILL.md).
 
-import { STATUSES } from './constants'
-import type { DashboardData, DashboardUseCase, Status } from './types'
+import { AI_TOOLS, STATUSES } from './constants'
+import type { AiTool, DashboardData, DashboardUseCase, Status } from './types'
 
 /**
  * Only use cases with status 'In use'. Every "hours saved" number must be
@@ -42,4 +42,12 @@ export function hoursByDepartment(data: DashboardData): { name: string; hours: n
       hours: sumHours(active.filter((useCase) => useCase.department_id === department.id)),
     }))
     .sort((a, b) => b.hours - a.hours || a.name.localeCompare(b.name))
+}
+
+/** Most used AI tools: use cases per tool over all statuses, every tool included, highest first. */
+export function useCasesPerAiTool(data: DashboardData): { tool: AiTool; count: number }[] {
+  return AI_TOOLS.map((tool) => ({
+    tool,
+    count: data.useCases.filter((useCase) => useCase.ai_tool === tool).length,
+  })).sort((a, b) => b.count - a.count || a.tool.localeCompare(b.tool))
 }
