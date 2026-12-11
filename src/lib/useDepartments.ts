@@ -9,18 +9,22 @@ interface DepartmentsState {
   error: string | null
 }
 
+/** All departments, sorted by name. Readable logged out too (sign-up page). */
+export function listDepartments() {
+  return supabase
+    .from('departments')
+    .select('id, name')
+    .order('name')
+    .overrideTypes<Department[], { merge: false }>()
+}
+
 /** Loads all departments, sorted by name. Works logged out too (sign-up page). */
 export function useDepartments(): DepartmentsState {
   const [state, setState] = useState<DepartmentsState>({ departments: [], loading: true, error: null })
 
   useEffect(() => {
     let cancelled = false
-    supabase
-      .from('departments')
-      .select('id, name')
-      .order('name')
-      .overrideTypes<Department[], { merge: false }>()
-      .then(({ data, error }) => {
+    listDepartments().then(({ data, error }) => {
         if (cancelled) return
         setState({
           departments: data ?? [],

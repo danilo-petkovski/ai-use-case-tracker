@@ -2,7 +2,7 @@
 // protect_use_case_columns trigger; these functions only shape the requests.
 
 import { supabase } from './supabase'
-import type { ReviewInput, ReviewUseCase, Status, UseCase, UseCaseInput } from './types'
+import type { DashboardUseCase, ReviewInput, ReviewUseCase, Status, UseCase, UseCaseInput } from './types'
 
 const COLUMNS =
   'id, user_id, title, problem, ai_tool, department_id, hours_saved_per_week, status, manager_comment, created_at, updated_at'
@@ -86,4 +86,18 @@ export function reviewUseCase(id: string, input: ReviewInput) {
     .eq('id', id)
     .select(REVIEW_COLUMNS)
     .maybeSingle<ReviewUseCase>()
+}
+
+// --- Manager dashboard ------------------------------------------------------
+
+/**
+ * Every use case the caller can see, with only the columns the dashboard needs.
+ * For a manager that is all use cases (RLS). The dashboard filters and sums in
+ * the browser, in src/lib/dashboardStats.ts.
+ */
+export function listUseCasesForDashboard() {
+  return supabase
+    .from('use_cases')
+    .select('id, status, ai_tool, department_id, hours_saved_per_week')
+    .overrideTypes<DashboardUseCase[], { merge: false }>()
 }

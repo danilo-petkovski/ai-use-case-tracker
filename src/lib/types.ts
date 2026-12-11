@@ -43,3 +43,12 @@ export interface ReviewUseCase extends UseCase {
 
 /** The only columns a manager changes on other users' use cases. */
 export type ReviewInput = Pick<UseCase, 'status' | 'manager_comment'>
+
+/** The columns the manager dashboard computes its numbers from. */
+export type DashboardUseCase = Pick<UseCase, 'id' | 'status' | 'ai_tool' | 'department_id' | 'hours_saved_per_week'>
+
+/** Everything the dashboard loads, once, when the page opens. Cards compute from this only. */
+export interface DashboardData {
+  useCases: DashboardUseCase[]
+  departments: Department[]
+}

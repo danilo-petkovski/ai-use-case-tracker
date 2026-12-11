@@ -3,6 +3,7 @@ import { Layout } from './components/Layout'
 import { ManagerRoute } from './components/ManagerRoute'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { AuthProvider } from './lib/AuthContext'
+import { DashboardPage } from './pages/DashboardPage'
 import { LoginPage } from './pages/LoginPage'
 import { MyUseCasesPage } from './pages/MyUseCasesPage'
 import { ReviewPage } from './pages/ReviewPage'
@@ -28,6 +29,7 @@ function App() {
               {/* Managers only */}
               <Route element={<ManagerRoute />}>
                 <Route path="review" element={<ReviewPage />} />
+                <Route path="dashboard" element={<DashboardPage />} />
               </Route>
             </Route>
           </Route>
