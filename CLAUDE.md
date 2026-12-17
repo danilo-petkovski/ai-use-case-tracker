@@ -73,6 +73,23 @@ Implementation notes:
 - At least 10 sample use cases across at least 3 departments.
 - A footer link to the project's GitHub repository: https://github.com/danilo-petkovski/ai-use-case-tracker
 
+### Sample data
+
+`supabase/migrations/20261217000001_seed_sample_use_cases.sql` adds 13 sample use cases across all 5 departments, all 4 statuses and all 5 AI tools. Their authors are 5 sample employees, one per department, who are **signed up through the app's sign-up page** (like every account) before the migration runs:
+
+| Full name | Email | Department |
+| --------- | ----- | ---------- |
+| Ana Petrović | `sample.ana@aitracker.app` | Sales |
+| Marko Jovanović | `sample.marko@aitracker.app` | Marketing |
+| Elena Nikolić | `sample.elena@aitracker.app` | Finance |
+| Ivan Popović | `sample.ivan@aitracker.app` | HR |
+| Sara Ilić | `sample.sara@aitracker.app` | IT |
+
+- The migration looks the authors up by email and stops with an error naming any that are missing. Rebuilding the database therefore needs these 5 sign-ups before this migration.
+- It runs in the SQL editor as `postgres`, which `protect_use_case_columns` trusts, so it sets reviewed statuses and manager comments directly.
+- Fixed ids + `on conflict (id) do nothing`: safe to run again; existing data is never touched.
+- Expected dashboard numbers from the sample data alone: 18 hours/week in use; Idea 2 · Testing 3 · In use 6 · Rejected 2; hours by department Sales 5.5 · IT 5 · Marketing 4 · Finance 2 · HR 1.5; tools ChatGPT 4 · Claude 3 · Copilot 2 · Gemini 2 · Other 2. Any other use cases in the database come on top.
+
 ## Tech stack
 
 - **Vite**: build tool and dev server
@@ -268,5 +285,5 @@ Run in a private browser window on the live Netlify URL before submitting:
 6. Create the demo manager account through the app's sign-up page, then set its role to `manager` in the Supabase dashboard
 7. `feature/manager-review`: review list, filters, status change, comment
 8. Write the custom skill, then use it on `feature/dashboard`
-9. Sample data (10+ use cases, 3+ departments) and the footer link
+9. Sample data (10+ use cases, 3+ departments) and the footer link: sign up the 5 sample employees ("Sample data" above), then run `20261217000001_seed_sample_use_cases.sql` in the SQL editor
 10. Run the acceptance checklist, fix what fails, submit the Netlify URL
